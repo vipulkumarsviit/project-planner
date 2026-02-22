@@ -1,43 +1,43 @@
-# Approach Document
+# Engineering Approach: Project Planner Engine
 
-This document outlines the design decisions and trade-offs made in the implementation.
+This document outlines the technical strategy and logic behind the Project Planner project decomposition engine.
 
-## 1. Logic Design (Manual)
+## 1. The Decomposition Pipeline
 
-### The "Intelligence" vs. Logic Divide
-Since the system is forbidden from calling external AI APIs, I designed the "intelligence" as a layered signal processing pipeline:
-1.  **Signal Extraction (Parser)**: Extraction of features/keywords and constraints using regex.
-2.  **Expansion (Inference)**: Using a ruleset to infer what the user *didn't* say (e.g., hidden dependencies).
-3.  **Synthesis (Inference)**: Mapping features to sets of tasks from a managed template library.
-4.  **Analysis (Ambiguity & Contradiction)**: Running rule-based conflict checks and scoring clarity.
-5.  **Graph Analysis (Graph)**: Classical computer science algorithms (DFS, Topological Sort) to validate the logical structure.
+The engine follows a multi-stage pipeline to transform raw text into a structured project plan:
 
-### Pessimistic Feasibility
-Most project planning tools are overly optimistic. I chose to implement a **pessimistic calculator**:
-- **Complexity Buffer (1.3x)**: Every manual estimate is inherently optimistic.
-- **Efficiency Factor (0.7x)**: Engineers do not spend 8 hours coding in an 8-hour day.
-- **Margin of Failure**: Explicitly representing the gap between buffered effort and effective capacity.
+1.  **Parsing & Tokenization**: Raw input is normalized and tokenized to extract key features and inline constraints (e.g., "launch in 2 weeks", "team of 3").
+2.  **Feature Inference**: The engine uses a library of templates to expand a single feature (e.g., "auth") into a set of necessary tasks (e.g., "Setup JWT", "Define User Model").
+3.  **Dependency Resolution**: Features often have hidden dependencies (e.g., "payments" depends on "auth"). The engine automatically injects these missing requirements.
+4.  **Ambiguity Scoring**: A heuristic-based approach scans for vague language and gaps in requirements to provide an "Ambiguity Score."
+5.  **Conflict Detection**: Identifies "iron triangle" conflicts (e.g., small team + large scope + tight deadline) and architectural contradictions.
 
-## 2. AI Assistance Usage
+## 2. Graph Theory & Validation
 
-I used my capabilities to:
--   **Structure the templates**: Generating the initial 18 feature templates with realistic tasks and estimates.
--   **Design the regex patterns**: Crafting the patterns for inline constraint extraction.
--   **Implementation Speed**: Rapidly generating boilerplate for MERN and TypeScript.
+Tasks are treated as nodes in a Directed Acyclic Graph (DAG):
+- **Cycle Detection**: Prevents logical deadlocks where tasks depend on each other.
+- **Critical Path Analysis**: Identifies the longest sequence of dependent tasks to determine the minimum project duration.
+- **Parallelism**: Groups tasks that have no mutual dependencies, optimizing for team distribution.
 
-**What I modified**:
--   **Graph Correction**: I ensured cycle detection uses a robust DFS with color-marking rather than a simple visited set to correctly reconstruct multiple cycles.
--   **Conflict Suggetions**: I curated the pragmatic compromises to reflect "real senior engineer" advice (e.g., "Use typography + whitespace, not feature volume").
+## 3. Migration to Unified Next.js
 
-## 3. Trade-offs
+The project was migrated from a distributed architecture (Vite frontend + Express backend) to a **Unified Next.js** application.
 
--   **Keyword vs. Semantic**: I chose keyword mapping over more complex NLP libraries (like compromise or natural) to keep the system lightweight and the logic highly traceable (deterministic).
--   **Template-based Tasks**: The system uses templates. This means it can't "invent" a brand new task type for a project it hasn't seen, but it ensures that generated tasks are high-quality and consistent.
--   **In-Memory Fallback**: The engine is designed to work even if MongoDB is down, falling back to its internal default template set.
+### Why Next.js?
+- **Unified Types**: Shared TypeScript interfaces across API routes and UI components prevent "drift."
+- **Server Components**: Leverages the power of server-side logic while maintaining a highly interactive UI.
+- **Simplified Deployment**: One single environment to manage, deploy, and scale.
+- **Optimized Performance**: Next.js's built-in optimizations for images, fonts, and scripts provide a premium user experience.
 
-## 4. Future Improvements
+## 4. Persistence Layer
 
-Given more time, I would:
-1.  **Dependency Weighting**: Createing dependency graph and gooing more deeper into it
-2.  **Parallel Task Assignment**: Grouping parallel tasks and assigning them to different developers
-3.  **Contextual Understanding**: Use a NLP model to better understand the relationship between words and phrases (e.g., distinguish "Fast API" the framework from "fast API" the requirement).
+We use MongoDB with Mongoose for storing decomposition results and project templates.
+- **Singleton Pattern**: The database connection is managed as a singleton in `src/lib/mongodb.ts` to ensure stability during the Next.js hot-reload development cycle.
+- **Best-Effort DB**: The engine is designed to fall back gracefully to in-memory defaults if the database is unavailable, ensuring the tool remains functional even in restricted environments.
+
+## 5. UI/UX Philosophy
+
+The interface is built to feel premium and responsive:
+- **Glassmorphism & Gradients**: Modern aesthetics that reflect a "state-of-the-art" engineering tool.
+- **Micro-animations**: Subtle feedback on submission and validation.
+- **Responsive Layout**: Designed for high-density engineering work, providing data-rich views without overcrowding.
